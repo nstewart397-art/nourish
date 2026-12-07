@@ -17,13 +17,23 @@ export class LocalMealRepository implements MealRepository {
 
   private async load(): Promise<Store> {
     if (this.cache) return this.cache;
-    const raw = await AsyncStorage.getItem(KEY);
+    let raw: string | null = null;
+    try {
+      raw = await AsyncStorage.getItem(KEY);
+    } catch {
+      // Storage can be unavailable (e.g. sandboxed web views); fall back to seed data in memory.
+    }
     this.cache = raw ? (JSON.parse(raw) as Store) : { meals: SEED_MEALS, liked: [] };
     return this.cache;
   }
 
   private async save() {
-    if (this.cache) await AsyncStorage.setItem(KEY, JSON.stringify(this.cache));
+    if (!this.cache) return;
+    try {
+      await AsyncStorage.setItem(KEY, JSON.stringify(this.cache));
+    } catch {
+      // Keep working in memory if storage is unavailable.
+    }
   }
 
   private hydrate(m: Meal, liked: string[]): Meal {
